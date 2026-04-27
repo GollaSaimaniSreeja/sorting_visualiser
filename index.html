@@ -1,0 +1,437 @@
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.page{background:#1a1a2e;min-height:100vh;padding:18px 16px 24px;font-family:var(--font-sans)}
+.algo-strip{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.ab{padding:8px 18px;font-size:13px;font-weight:500;border-radius:22px;border:2px solid transparent;cursor:pointer;transition:all .18s;color:#fff;opacity:.5}
+.ab:hover{opacity:.75}
+.ab.on{opacity:1;transform:scale(1.07)}
+.ab[data-a="bubble"]{background:#7F77DD}
+.ab[data-a="insertion"]{background:#5DCAA5}
+.ab[data-a="selection"]{background:#ED93B1}
+.ab[data-a="merge"]{background:#85B7EB}
+.ab[data-a="quick"]{background:#97C459}
+
+/* Control row with colored badge-style labels */
+.ctrl-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.sl-grp{display:flex;align-items:center;gap:8px}
+.sl-grp input[type=range]{width:100px;accent-color:#7F77DD}
+.sl-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:500}
+.sl-badge.bars{background:rgba(133,183,235,.15);color:#85B7EB;border:1.5px solid #85B7EB}
+.sl-badge.speed{background:rgba(151,196,89,.15);color:#97C459;border:1.5px solid #97C459}
+.sl-badge .sl-dot{width:7px;height:7px;border-radius:50%}
+.sl-badge.bars .sl-dot{background:#85B7EB}
+.sl-badge.speed .sl-dot{background:#97C459}
+.sl-val{font-weight:600;min-width:22px;color:#e0e4f4;font-size:13px}
+
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.btn{padding:8px 20px;font-size:13px;font-weight:500;border-radius:8px;border:1.5px solid rgba(255,255,255,.15);cursor:pointer;background:rgba(255,255,255,.07);color:#e0e4f4;transition:all .15s}
+.btn:hover{background:rgba(255,255,255,.14)}
+.btn:disabled{opacity:.3;cursor:not-allowed}
+.btn.go{background:#7F77DD;border-color:#7F77DD;color:#fff}
+.btn.go:hover{background:#534AB7}
+.case-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:20px;font-size:12px;font-weight:500}
+.case-best{background:rgba(93,202,165,.15);color:#5DCAA5;border:1.5px solid #5DCAA5}
+.case-avg{background:rgba(240,149,149,.15);color:#F09595;border:1.5px solid #F09595}
+.case-worst{background:rgba(237,147,177,.15);color:#ED93B1;border:1.5px solid #ED93B1}
+.case-dot{width:7px;height:7px;border-radius:50%}
+.case-best .case-dot{background:#5DCAA5}
+.case-avg .case-dot{background:#F09595}
+.case-worst .case-dot{background:#ED93B1}
+.viz-area{width:100%;border-radius:16px;border:1.5px solid rgba(255,255,255,.08);background:#12122a;padding:16px 14px 12px;margin-bottom:10px}
+canvas{display:block;width:100%;height:290px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0 10px;align-items:center}
+.leg{display:flex;align-items:center;gap:6px;font-size:12px;color:#8890b0}
+.dot{width:12px;height:12px;border-radius:3px;flex-shrink:0}
+.stat-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.sc{flex:1;min-width:100px;border-radius:10px;padding:10px 14px;border:1.5px solid rgba(255,255,255,.08);background:rgba(255,255,255,.05)}
+.sc-label{font-size:11px;color:#6870a0;margin-bottom:3px;text-transform:uppercase;letter-spacing:.05em}
+.sc-val{font-size:22px;font-weight:500;color:#e0e4f4}
+.sc-val.small{font-size:14px;padding-top:4px}
+.msg{font-size:13px;color:#8890b0;min-height:22px;margin-bottom:10px;font-style:italic;padding:9px 14px;border-radius:8px;background:rgba(255,255,255,.05);border-left:3px solid #7F77DD}
+.cx-card{border-radius:12px;border:1.5px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);padding:14px 16px}
+.cx-head{font-size:13px;font-weight:500;color:#c0c8e8;margin-bottom:10px}
+.cx-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.cx-cell{border-radius:9px;padding:10px;text-align:center;transition:outline .2s}
+.cx-lbl{font-size:10px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:5px}
+.cx-v{font-size:13px;font-weight:500}
+.best{background:rgba(93,202,165,.12)}.best .cx-lbl{color:#5DCAA5}.best .cx-v{color:#9FE1CB}
+.avg{background:rgba(240,149,149,.12)}.avg .cx-lbl{color:#F09595}.avg .cx-v{color:#F7C1C1}
+.worst{background:rgba(237,147,177,.12)}.worst .cx-lbl{color:#ED93B1}.worst .cx-v{color:#F4C0D1}
+.space{background:rgba(133,183,235,.12)}.space .cx-lbl{color:#85B7EB}.space .cx-v{color:#B5D4F4}
+.cx-cell.active-case{outline:2.5px solid #7F77DD;outline-offset:2px}
+
+/* Case result section shown after sort */
+.case-result{display:none;margin-bottom:10px;padding:10px 14px;border-radius:10px;background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.08)}
+.case-result.visible{display:flex;align-items:center;gap:10px}
+.case-result-label{font-size:12px;color:#6870a0;text-transform:uppercase;letter-spacing:.05em;margin-right:4px}
+</style>
+
+<div class="page">
+  <div class="algo-strip" id="astrip">
+    <button class="ab on" data-a="bubble">Bubble</button>
+    <button class="ab" data-a="insertion">Insertion</button>
+    <button class="ab" data-a="selection">Selection</button>
+    <button class="ab" data-a="merge">Merge</button>
+    <button class="ab" data-a="quick">Quick</button>
+  </div>
+
+  <div class="ctrl-row">
+    <div class="sl-grp">
+      <span class="sl-badge bars"><span class="sl-dot"></span>Bars</span>
+      <input type="range" id="sld" min="8" max="55" value="28" step="1">
+      <span class="sl-val" id="sv2">28</span>
+    </div>
+    <div class="sl-grp">
+      <span class="sl-badge speed"><span class="sl-dot"></span>Speed</span>
+      <input type="range" id="spd" min="1" max="10" value="5" step="1">
+      <span class="sl-val" id="spv">5</span>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn go" id="playBtn">Play</button>
+    <button class="btn" id="pauseBtn" disabled>Pause</button>
+    <button class="btn" id="stepBtn">Step</button>
+    <button class="btn" id="resetBtn">Reset</button>
+    <button class="btn" id="shuffleBtn">New array</button>
+  </div>
+
+  <div class="viz-area">
+    <canvas id="c"></canvas>
+  </div>
+
+  <div class="legend">
+    <div class="leg"><div class="dot" style="background:#7F77DD"></div>Unsorted</div>
+    <div class="leg"><div class="dot" style="background:#ED93B1"></div>Comparing</div>
+    <div class="leg"><div class="dot" style="background:#F09595"></div>Swapping</div>
+    <div class="leg"><div class="dot" style="background:#378ADD"></div>Sorted</div>
+    <div class="leg"><div class="dot" style="background:#85B7EB"></div>Pivot / Key</div>
+    <div class="leg"><div class="dot" style="background:#97C459"></div>Min found</div>
+  </div>
+
+  <div class="stat-row">
+    <div class="sc"><div class="sc-label">Comparisons</div><div class="sc-val" id="cmpEl">0</div></div>
+    <div class="sc"><div class="sc-label">Swaps / Writes</div><div class="sc-val" id="swpEl">0</div></div>
+    <div class="sc"><div class="sc-label">Array order</div><div class="sc-val small" id="orderEl">—</div></div>
+  </div>
+
+  <div class="msg" id="msg">Select an algorithm and press Play.</div>
+
+  <!-- Case badge shown ONLY after sorting completes -->
+  <div class="case-result" id="caseResult">
+    <span class="case-result-label">Result:</span>
+    <span id="caseBadge"></span>
+  </div>
+
+  <div class="cx-card">
+    <div class="cx-head" id="cxh">Bubble sort — complexity</div>
+    <div class="cx-grid">
+      <div class="cx-cell best" id="ccBest"><div class="cx-lbl">Best</div><div class="cx-v" id="cb">O(n)</div></div>
+      <div class="cx-cell avg" id="ccAvg"><div class="cx-lbl">Average</div><div class="cx-v" id="ca">O(n²)</div></div>
+      <div class="cx-cell worst" id="ccWorst"><div class="cx-lbl">Worst</div><div class="cx-v" id="cw">O(n²)</div></div>
+      <div class="cx-cell space"><div class="cx-lbl">Space</div><div class="cx-v" id="cs">O(1)</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const CX={
+  bubble:   {label:'Bubble sort',   best:'O(n)',      avg:'O(n²)',       worst:'O(n²)',      space:'O(1)'},
+  insertion:{label:'Insertion sort',best:'O(n)',      avg:'O(n²)',       worst:'O(n²)',      space:'O(1)'},
+  selection:{label:'Selection sort',best:'O(n²)',     avg:'O(n²)',       worst:'O(n²)',      space:'O(1)'},
+  merge:    {label:'Merge sort',    best:'O(n log n)',avg:'O(n log n)',  worst:'O(n log n)', space:'O(n)'},
+  quick:    {label:'Quick sort',    best:'O(n log n)',avg:'O(n log n)',  worst:'O(n²)',      space:'O(log n)'},
+};
+const CLR={
+  unsorted:'#7F77DD',
+  compare: '#ED93B1',
+  swap:    '#F09595',
+  sorted:  '#378ADD',
+  pivot:   '#85B7EB',
+  minsel:  '#97C459',
+};
+
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+let arr=[],steps=[],stepIdx=0,sortedSet=new Set(),timer=null,playing=false,paused=false;
+let cmpCount=0,swpCount=0,algo='bubble',barCount=28;
+
+function resize(){
+  const w=canvas.parentElement.clientWidth-28;
+  canvas.width=w*devicePixelRatio;canvas.height=290*devicePixelRatio;
+  canvas.style.width=w+'px';canvas.style.height='290px';
+  ctx.setTransform(1,0,0,1,0,0);ctx.scale(devicePixelRatio,devicePixelRatio);
+}
+
+function detectCase(a,ar){
+  const n=ar.length;let inv=0;
+  for(let i=0;i<n-1;i++)for(let j=i+1;j<n;j++)if(ar[i]>ar[j])inv++;
+  const ratio=inv/(n*(n-1)/2);
+  if(a==='bubble'||a==='insertion'){if(ratio<.05)return'best';if(ratio>.85)return'worst';return'avg';}
+  if(a==='selection'||a==='merge')return'avg';
+  if(a==='quick'){const s=[...ar].sort((x,y)=>x-y);if(ar.every((v,i)=>v===s[i])||ar.every((v,i)=>v===s[n-1-i]))return'worst';if(ratio<.15||ratio>.85)return'avg';return'best';}
+  return'avg';
+}
+
+function showCaseBadge(c){
+  const el=document.getElementById('caseBadge');
+  const labels={best:'Best case',avg:'Average case',worst:'Worst case'};
+  const cls={best:'case-best',avg:'case-avg',worst:'case-worst'};
+  el.innerHTML=`<span class="case-badge ${cls[c]}"><span class="case-dot"></span>${labels[c]}</span>`;
+  ['ccBest','ccAvg','ccWorst'].forEach(id=>document.getElementById(id).classList.remove('active-case'));
+  document.getElementById({best:'ccBest',avg:'ccAvg',worst:'ccWorst'}[c]).classList.add('active-case');
+  // Show the case result section
+  document.getElementById('caseResult').classList.add('visible');
+}
+
+function hideCaseBadge(){
+  document.getElementById('caseResult').classList.remove('visible');
+  ['ccBest','ccAvg','ccWorst'].forEach(id=>document.getElementById(id).classList.remove('active-case'));
+}
+
+function showOrder(ar){
+  const n=ar.length;let inv=0;
+  for(let i=0;i<n-1;i++)for(let j=i+1;j<n;j++)if(ar[i]>ar[j])inv++;
+  const pct=Math.round((1-inv/(n*(n-1)/2))*100);
+  const el=document.getElementById('orderEl');
+  el.textContent=pct===100?'Fully sorted':pct>=70?`~${pct}% sorted`:pct<=15?'Nearly reversed':`~${pct}% in order`;
+}
+
+function gen(n){
+  arr=[];
+  for(let i=0;i<n;i++)arr.push(Math.round(30+(i/n)*240+(Math.random()-.5)*30));
+  for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}
+  sortedSet=new Set();showOrder(arr);
+}
+
+function draw(hi={}){
+  const w=+canvas.style.width.replace('px',''),h=290;
+  ctx.clearRect(0,0,w,h);
+  const n=arr.length,gap=Math.max(1,Math.floor(2-n/40)),bw=Math.max(4,(w-gap*(n-1))/n);
+  const mx=Math.max(...arr);
+  arr.forEach((v,i)=>{
+    const bh=Math.max(10,Math.round((v/mx)*(h-30)));
+    const x=Math.round(i*(bw+gap)),y=h-bh;
+    let col=CLR.unsorted;
+    if(sortedSet.has(i))col=CLR.sorted;
+    if(hi.pivot===i)col=CLR.pivot;
+    if(hi.minsel===i)col=CLR.minsel;
+    if(hi.compare&&hi.compare.includes(i))col=CLR.compare;
+    if(hi.swap&&hi.swap.includes(i))col=CLR.swap;
+    ctx.fillStyle=col;
+    const r=Math.min(5,bw/2);
+    ctx.beginPath();ctx.roundRect(x,y,bw,bh,[r,r,0,0]);ctx.fill();
+    if(bw>=16){
+      ctx.fillStyle='rgba(255,255,255,0.92)';
+      ctx.font=`bold ${Math.min(11,Math.max(9,bw-5))}px sans-serif`;
+      ctx.textAlign='center';ctx.textBaseline='top';
+      ctx.fillText(v,x+bw/2,y+4);
+    }
+  });
+}
+
+function buildSteps(a,A){
+  const S=[],ar=[...A],n=ar.length;
+  if(a==='bubble'){
+    for(let i=0;i<n-1;i++){
+      let sw=false;
+      for(let j=0;j<n-i-1;j++){
+        S.push({t:'cmp',i:j,j:j+1,a:[...ar],m:`Comparing ${ar[j]} and ${ar[j+1]}`});
+        if(ar[j]>ar[j+1]){[ar[j],ar[j+1]]=[ar[j+1],ar[j]];S.push({t:'swp',i:j,j:j+1,a:[...ar],m:`Swapping — ${ar[j]} now before ${ar[j+1]}`});sw=true;}
+      }
+      S.push({t:'sort',idx:n-i-1,a:[...ar],m:`Position ${n-i-1} is in its final place`});
+      if(!sw){for(let k=0;k<n-i-1;k++)S.push({t:'sort',idx:k,a:[...ar],m:'No swaps needed — already sorted!'});break;}
+    }
+    for(let k=0;k<n;k++)S.push({t:'sort',idx:k,a:[...ar],m:'Sorting complete!'});
+  }
+  else if(a==='insertion'){
+    S.push({t:'sort',idx:0,a:[...ar],m:'Position 0 is trivially sorted'});
+    for(let i=1;i<n;i++){
+      const key=ar[i];let j=i-1;
+      S.push({t:'pivot',pivot:i,a:[...ar],m:`Picking ${key} to insert`});
+      while(j>=0&&ar[j]>key){
+        S.push({t:'cmp',i:j,j:j+1,a:[...ar],m:`${ar[j]} > ${key} — shift right`});
+        ar[j+1]=ar[j];S.push({t:'swp',i:j,j:j+1,a:[...ar],m:`Shifted ${ar[j+1]} → index ${j+1}`});j--;
+      }
+      ar[j+1]=key;S.push({t:'place',pos:j+1,a:[...ar],m:`Placed ${key} at index ${j+1}`});
+      for(let k=0;k<=i;k++)S.push({t:'sort',idx:k,a:[...ar],m:`Sorted region: 0–${i}`});
+    }
+  }
+  else if(a==='selection'){
+    for(let i=0;i<n-1;i++){
+      let mi=i;S.push({t:'minsel',mi,a:[...ar],m:`Finding minimum in [${i}..${n-1}]`});
+      for(let j=i+1;j<n;j++){
+        S.push({t:'cmp',i:mi,j:j,a:[...ar],m:`Is ${ar[j]} < current min ${ar[mi]}?`});
+        if(ar[j]<ar[mi]){mi=j;S.push({t:'minsel',mi,a:[...ar],m:`New min: ${ar[mi]} at ${mi}`});}
+      }
+      if(mi!==i){[ar[i],ar[mi]]=[ar[mi],ar[i]];S.push({t:'swp',i,j:mi,a:[...ar],m:`Swapped min ${ar[i]} to position ${i}`});}
+      S.push({t:'sort',idx:i,a:[...ar],m:`Position ${i} sorted`});
+    }
+    S.push({t:'sort',idx:n-1,a:[...ar],m:'All sorted!'});
+  }
+  else if(a==='merge'){
+    function ms(lo,hi){
+      if(lo>=hi)return;const mid=lo+hi>>1;ms(lo,mid);ms(mid+1,hi);
+      const L=ar.slice(lo,mid+1),R=ar.slice(mid+1,hi+1);
+      let i=0,j=0,k=lo;
+      while(i<L.length&&j<R.length){
+        S.push({t:'cmp',i:lo+i,j:mid+1+j,a:[...ar],m:`Merging: ${L[i]} vs ${R[j]}`});
+        ar[k]=L[i]<=R[j]?L[i++]:R[j++];
+        S.push({t:'swp',i:k,j:k,a:[...ar],m:`Placed ${ar[k]} at index ${k}`});k++;
+      }
+      while(i<L.length){ar[k]=L[i++];S.push({t:'swp',i:k,j:k,a:[...ar],m:`Copy → index ${k}`});k++;}
+      while(j<R.length){ar[k]=R[j++];S.push({t:'swp',i:k,j:k,a:[...ar],m:`Copy → index ${k}`});k++;}
+      for(let x=lo;x<=hi;x++)S.push({t:'sort',idx:x,a:[...ar],m:`Subarray [${lo}..${hi}] merged`});
+    }
+    ms(0,n-1);
+  }
+  else if(a==='quick'){
+    function qs(lo,hi){
+      if(lo>=hi)return;
+      function part(lo,hi){
+        const pv=ar[hi];S.push({t:'pivot',pivot:hi,a:[...ar],m:`Pivot = ${pv} at index ${hi}`});
+        let i=lo-1;
+        for(let j=lo;j<hi;j++){
+          S.push({t:'cmp',i:j,j:hi,a:[...ar],m:`Is ${ar[j]} ≤ pivot ${pv}?`});
+          if(ar[j]<=pv){i++;if(i!==j){[ar[i],ar[j]]=[ar[j],ar[i]];S.push({t:'swp',i,j,a:[...ar],m:`Swapped ${ar[i]} ↔ ${ar[j]}`});}}
+        }
+        [ar[i+1],ar[hi]]=[ar[hi],ar[i+1]];
+        S.push({t:'swp',i:i+1,j:hi,a:[...ar],m:`Pivot ${ar[i+1]} placed at index ${i+1}`});
+        return i+1;
+      }
+      const p=part(lo,hi);S.push({t:'sort',idx:p,a:[...ar],m:`Pivot final at ${p}`});
+      qs(lo,p-1);qs(p+1,hi);
+    }
+    qs(0,n-1);
+    for(let k=0;k<n;k++)S.push({t:'sort',idx:k,a:[...ar],m:'Sorting complete!'});
+  }
+  return S;
+}
+
+function applyStep(s){
+  arr=[...s.a];let hi={};
+  if(s.t==='cmp'){cmpCount++;document.getElementById('cmpEl').textContent=cmpCount;hi={compare:[s.i,s.j]};}
+  else if(s.t==='swp'){swpCount++;document.getElementById('swpEl').textContent=swpCount;hi={swap:[s.i,s.j]};}
+  else if(s.t==='pivot')hi={pivot:s.pivot};
+  else if(s.t==='place')hi={pivot:s.pos};
+  else if(s.t==='minsel')hi={minsel:s.mi};
+  else if(s.t==='sort')sortedSet.add(s.idx);
+  document.getElementById('msg').textContent=s.m||'';
+  draw(hi);
+}
+
+function delay(){return Math.round(700/Math.pow(+document.getElementById('spd').value,1.4));}
+
+function tick(){
+  if(paused||!playing)return;
+  if(stepIdx>=steps.length){
+    playing=false;
+    document.getElementById('playBtn').disabled=false;
+    document.getElementById('pauseBtn').disabled=true;
+    document.getElementById('shuffleBtn').disabled=false;
+    document.getElementById('stepBtn').disabled=false;
+    for(let k=0;k<arr.length;k++)sortedSet.add(k);
+    draw({});
+    document.getElementById('msg').textContent='Sorting complete!';
+    document.getElementById('orderEl').textContent='Fully sorted';
+    // Show case badge ONLY after sorting is done
+    showCaseBadge(detectCase(algo,arr));
+    return;
+  }
+  applyStep(steps[stepIdx++]);
+  timer=setTimeout(tick,delay());
+}
+
+function play(){
+  if(steps.length===0||stepIdx>=steps.length){
+    cmpCount=0;swpCount=0;sortedSet=new Set();
+    document.getElementById('cmpEl').textContent='0';document.getElementById('swpEl').textContent='0';
+    steps=buildSteps(algo,[...arr]);stepIdx=0;
+  }
+  playing=true;paused=false;
+  document.getElementById('playBtn').disabled=true;
+  document.getElementById('pauseBtn').disabled=false;
+  document.getElementById('shuffleBtn').disabled=true;
+  document.getElementById('stepBtn').disabled=true;
+  tick();
+}
+
+function pause(){
+  paused=true;clearTimeout(timer);
+  document.getElementById('playBtn').disabled=false;
+  document.getElementById('pauseBtn').disabled=true;
+  document.getElementById('msg').textContent='Paused — press Play to continue.';
+}
+
+function doStep(){
+  // If no steps built yet, build them and set up
+  if(steps.length===0){
+    cmpCount=0;swpCount=0;sortedSet=new Set();
+    document.getElementById('cmpEl').textContent='0';document.getElementById('swpEl').textContent='0';
+    steps=buildSteps(algo,[...arr]);stepIdx=0;
+    playing=true;paused=true;
+  }
+  if(playing && !paused){
+    // Pause first if animating
+    paused=true;clearTimeout(timer);
+    document.getElementById('playBtn').disabled=false;
+    document.getElementById('pauseBtn').disabled=true;
+  }
+  if(stepIdx<steps.length){
+    applyStep(steps[stepIdx++]);
+    showOrder(arr);
+  }
+  if(stepIdx>=steps.length){
+    for(let k=0;k<arr.length;k++)sortedSet.add(k);
+    draw({});
+    document.getElementById('msg').textContent='Sorting complete!';
+    document.getElementById('orderEl').textContent='Fully sorted';
+    showCaseBadge(detectCase(algo,arr));
+    playing=false;
+    document.getElementById('playBtn').disabled=false;
+    document.getElementById('pauseBtn').disabled=true;
+    document.getElementById('shuffleBtn').disabled=false;
+    document.getElementById('stepBtn').disabled=false;
+  }
+}
+
+function reset(){
+  clearTimeout(timer);playing=false;paused=false;cmpCount=0;swpCount=0;sortedSet=new Set();steps=[];stepIdx=0;
+  document.getElementById('cmpEl').textContent='0';document.getElementById('swpEl').textContent='0';
+  document.getElementById('playBtn').disabled=false;document.getElementById('pauseBtn').disabled=true;
+  document.getElementById('shuffleBtn').disabled=false;document.getElementById('stepBtn').disabled=false;
+  document.getElementById('msg').textContent='Press Play to start sorting.';
+  hideCaseBadge();
+}
+
+function updateCX(a){
+  const c=CX[a];
+  document.getElementById('cxh').textContent=c.label+' — complexity';
+  document.getElementById('cb').textContent=c.best;
+  document.getElementById('ca').textContent=c.avg;
+  document.getElementById('cw').textContent=c.worst;
+  document.getElementById('cs').textContent=c.space;
+}
+
+document.getElementById('playBtn').addEventListener('click',play);
+document.getElementById('pauseBtn').addEventListener('click',pause);
+document.getElementById('stepBtn').addEventListener('click',doStep);
+document.getElementById('resetBtn').addEventListener('click',()=>{reset();draw({});});
+document.getElementById('shuffleBtn').addEventListener('click',()=>{if(playing)return;reset();gen(barCount);draw({});});
+
+document.getElementById('astrip').addEventListener('click',e=>{
+  const b=e.target.closest('.ab');if(!b)return;
+  if(playing)pause();
+  document.querySelectorAll('.ab').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');algo=b.dataset.a;
+  updateCX(algo);reset();draw({});
+});
+
+document.getElementById('sld').addEventListener('input',function(){
+  barCount=+this.value;document.getElementById('sv2').textContent=barCount;
+  if(!playing){reset();gen(barCount);draw({});}
+});
+document.getElementById('spd').addEventListener('input',function(){document.getElementById('spv').textContent=this.value;});
+
+window.addEventListener('resize',()=>{resize();draw({});});
+resize();gen(barCount);draw({});updateCX(algo);
+</script>
